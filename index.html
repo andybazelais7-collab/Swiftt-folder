@@ -236,22 +236,22 @@ footer b{color:#e9dcff}
     <p>© ANDY SWIFTT LLC · Tous droits réservés</p>
   </footer>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ================= CONFIG BOSS =================
    - adminCode : change ce code avant la mise en ligne publique.
    - groupLink : tu peux aussi coller le lien du groupe ici directement,
      ou le saisir dans la page Admin (enregistré sur l'appareil du Boss).
    - MAX = 10 000 contacts, comme demandé.
-   - MODE DONNÉES : par défaut "local" (démo sur l'appareil).
-     Pour un vrai répertoire central de 10 000 contacts partagé par tous
-     les visiteurs, brancher une base gratuite (Supabase) : remplir
-     SUPABASE_URL et SUPABASE_ANON_KEY, le code bascule tout seul. */
+   - MODE DONNÉES : base partagée branchée (2026-11-01, nouveau projet) — le répertoire est
+     central et partagé par tous les visiteurs. La clé ANON est publique par conception : elle va
+     dans le code du site, jamais la clé service_role. */
 const CONFIG = {
   adminCode: "ANDYBAZELAIS#19",
   groupLink: "https://chat.whatsapp.com/Kplg4i0oipZD9uKPBzytSh",
   MAX: 10000,
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: ""
+  SUPABASE_URL: "https://gkcasxfnkjxlvuopqkdd.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_KvPg9Xm5r0TdmaWOiKEniw_dJfNn14B"
 };
 
 /* ===== Pays : [nom, code ISO, indicatif] — TOUS les pays ===== */
@@ -281,10 +281,21 @@ const COUNTRIES = [
 ];
 function flag(iso){return iso.toUpperCase().replace(/./g,c=>String.fromCodePoint(127397+c.charCodeAt(0)));}
 
-/* ===== Stockage ===== */
+/* ===== Stockage : Supabase (partagé) ou local (démo) ===== */
 const KEY="swiftt_folder_contacts_v1", GKEY="swiftt_folder_group_link";
+let sb=null, SB_MODE=false;
+if(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && window.supabase){
+  try{ sb=window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY); SB_MODE=true; }
+  catch(e){ sb=null; SB_MODE=false; }
+}
 let contacts=[];
-try{contacts=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){contacts=[];}
+if(!SB_MODE){ try{contacts=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){contacts=[];} }
+async function sbLoad(){
+  if(!SB_MODE) return;
+  const {data,error}=await sb.from("contacts").select("*").order("created_at",{ascending:true}).limit(10000);
+  if(error){ console.warn("Supabase load error:",error.message); return; }
+  contacts=(data||[]).map(r=>({surnom:r.surnom,pays:r.pays,iso:r.iso,dial:r.dial,numero:r.numero,complet:r.complet,sexe:r.sexe,date:r.created_at}));
+}
 let sexe="Garçon";
 
 const $=id=>document.getElementById(id);
@@ -343,8 +354,8 @@ function render(){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
 $("search").addEventListener("input",render);
 
-/* Inscription */
-$("joinForm").addEventListener("submit",e=>{
+/* Inscription — Supabase (partagé) ou local (démo) */
+$("joinForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const msg=$("formMsg"); msg.className="msg";
   const surnom=$("surnom").value.trim();
@@ -354,11 +365,32 @@ $("joinForm").addEventListener("submit",e=>{
   numero=numero.replace(/^0+/,"");
   if(surnom.length<2){msg.classList.add("err");msg.textContent="⚠️ Entre un surnom d'au moins 2 caractères.";return;}
   if(numero.length<4||numero.length>15){msg.classList.add("err");msg.textContent="⚠️ Numéro invalide. Vérifie ton numéro de téléphone.";return;}
-  if(contacts.length>=CONFIG.MAX){msg.classList.add("err");msg.textContent="🔒 Le dossier est complet : 10 000 contacts maximum atteints.";return;}
   const complet=dial+numero;
-  if(contacts.some(c=>c.complet===complet)){msg.classList.add("err");msg.textContent="❌ Ce numéro a été déjà ajouté.";return;}
-  contacts.push({surnom,pays:paysNom,iso,dial,numero,complet,sexe,date:new Date().toISOString()});
-  localStorage.setItem(KEY,JSON.stringify(contacts));
+  if(SB_MODE){
+    $("submitBtn").disabled=true;
+    try{
+      const {data:ex}=await sb.from("contacts").select("id").eq("complet",complet).limit(1);
+      if(ex&&ex.length){msg.classList.add("err");msg.textContent="❌ Ce numéro a été déjà ajouté.";return;}
+      const {count}=await sb.from("contacts").select("id",{count:"exact",head:true});
+      if(count!==null&&count>=CONFIG.MAX){msg.classList.add("err");msg.textContent="🔒 Le dossier est complet : 10 000 contacts maximum atteints.";return;}
+      const {error}=await sb.from("contacts").insert([{surnom,pays:paysNom,iso,dial,numero,complet,sexe}]);
+      if(error){
+        if(error.code==="23505"){msg.classList.add("err");msg.textContent="❌ Ce numéro a été déjà ajouté.";}
+        else{msg.classList.add("err");msg.textContent="⚠️ Erreur de connexion au répertoire. Réessaie dans un instant.";}
+        return;
+      }
+      contacts.push({surnom,pays:paysNom,iso,dial,numero,complet,sexe,date:new Date().toISOString()});
+    }catch(err){
+      msg.classList.add("err");msg.textContent="⚠️ Erreur de connexion au répertoire. Réessaie dans un instant.";return;
+    }finally{
+      if(contacts.length<CONFIG.MAX) $("submitBtn").disabled=false;
+    }
+  }else{
+    if(contacts.length>=CONFIG.MAX){msg.classList.add("err");msg.textContent="🔒 Le dossier est complet : 10 000 contacts maximum atteints.";return;}
+    if(contacts.some(c=>c.complet===complet)){msg.classList.add("err");msg.textContent="❌ Ce numéro a été déjà ajouté.";return;}
+    contacts.push({surnom,pays:paysNom,iso,dial,numero,complet,sexe,date:new Date().toISOString()});
+    localStorage.setItem(KEY,JSON.stringify(contacts));
+  }
   msg.classList.add("ok");msg.textContent="✅ Bienvenue dans SWIFTT FOLDER, "+surnom+" ! Tu es le membre n° "+contacts.length+". Va dans Membres pour télécharger les contacts, puis rejoins le Groupe.";
   $("surnom").value="";$("numero").value="";
   render();
@@ -405,7 +437,7 @@ $("saveGroup").addEventListener("click",()=>{
   render();
 });
 
-render();
+(async()=>{ if(SB_MODE){ await sbLoad(); } render(); })();
 </script>
 </body>
 </html>
