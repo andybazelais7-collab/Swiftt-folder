@@ -163,7 +163,7 @@ footer b{color:#e9dcff}
         </div>
         <button class="btn" type="submit" id="submitBtn">REJOINDRE SWIFTT FOLDER →</button>
         <div class="msg" id="formMsg"></div>
-        <p class="small">En t'inscrivant, tu acceptes que ton surnom et ton numéro apparaissent dans le répertoire SWIFTT FOLDER et dans le fichier de contacts téléchargeable par les membres. Un seul numéro = une seule inscription.</p>
+        <p class="small">En t'inscrivant, tu acceptes que ton surnom et ton numéro apparaissent dans le répertoire SWIFTT FOLDER et dans le fichier de contacts téléchargé par l'admin. Un seul numéro = une seule inscription.</p>
       </form>
     </div>
   </section>
@@ -177,11 +177,9 @@ footer b{color:#e9dcff}
     </div>
     <div class="card">
       <h2>Membres du répertoire</h2>
-      <p class="sub">Les membres VIP apparaissent en premier, avec le badge ⭐ VIP devant leur nom. Les numéros sont partiellement masqués ici pour la vie privée. Le fichier complet est réservé au téléchargement des membres.</p>
+      <p class="sub">Les membres VIP apparaissent en premier, avec le badge ⭐ VIP devant leur nom. Les numéros sont partiellement masqués ici pour la vie privée. Le fichier complet des contacts est réservé à l'admin.</p>
       <input id="search" type="text" placeholder="🔎 Rechercher un surnom ou un pays...">
       <div id="memberList"></div>
-      <button class="btn ghost" id="dlVcf">⬇️ Télécharger tous les contacts (.vcf)</button>
-      <p class="small">Le fichier .vcf s'importe directement dans les contacts de ton téléphone (Android et iPhone).</p>
     </div>
   </section>
 
@@ -201,8 +199,8 @@ footer b{color:#e9dcff}
     <div class="card">
       <h2>Comment ça marche</h2>
       <div class="step"><div class="num">1</div><div><h3>Inscris-toi</h3><p>Remplis le formulaire avec ton surnom, ton pays, ton numéro et ton sexe. Tous les pays sont acceptés.</p></div></div>
-      <div class="step"><div class="num">2</div><div><h3>Télécharge les contacts</h3><p>Dans la page Membres, télécharge le fichier .vcf et importe-le dans ton téléphone : tous les membres deviennent tes contacts.</p></div></div>
-      <div class="step"><div class="num">3</div><div><h3>Rejoins le groupe</h3><p>Entre dans le groupe officiel SWIFTT FOLDER pour échanger avec la communauté.</p></div></div>
+      <div class="step"><div class="num">2</div><div><h3>Entre dans le groupe</h3><p>Juste après ton inscription, le site t'envoie automatiquement dans le groupe WhatsApp officiel. Appuie sur « Rejoindre le groupe » dans WhatsApp pour confirmer ton entrée.</p></div></div>
+      <div class="step"><div class="num">3</div><div><h3>Rencontre les membres</h3><p>Échange avec la communauté dans le groupe et retrouve tous les membres dans la page Membres — les VIP apparaissent en premier.</p></div></div>
       <div class="step"><div class="num">4</div><div><h3>Respecte la limite</h3><p>Le répertoire est limité à 10 000 contacts maximum. Quand il est plein, les inscriptions se ferment automatiquement.</p></div></div>
     </div>
     <div class="card">
@@ -237,7 +235,7 @@ footer b{color:#e9dcff}
       <input id="vipSearch" type="text" placeholder="🔎 Rechercher un membre à mettre VIP...">
       <div id="vipList"></div>
       <div class="msg" id="vipMsg"></div>
-      <label>Exporter le répertoire</label>
+      <label>Exporter le répertoire (admin uniquement)</label>
       <button class="btn ghost" id="dlCsv">⬇️ Exporter en CSV (Excel)</button>
       <button class="btn ghost" id="dlVcfAdmin">⬇️ Exporter en VCF (contacts téléphone)</button>
       <p class="small">Total inscrits : <b id="adminTotal">0</b> / 10 000.</p>
@@ -411,9 +409,12 @@ $("joinForm").addEventListener("submit",async e=>{
     contacts.push({surnom,pays:paysNom,iso,dial,numero,complet,sexe,vip:false,date:new Date().toISOString()});
     localStorage.setItem(KEY,JSON.stringify(contacts));
   }
-  msg.classList.add("ok");msg.textContent="✅ Bienvenue dans SWIFTT FOLDER, "+surnom+" ! Tu es le membre n° "+contacts.length+". Va dans Membres pour télécharger les contacts, puis rejoins le Groupe.";
+  const glink=(localStorage.getItem(GKEY)||CONFIG.groupLink||"").trim();
+  msg.classList.add("ok");
+  msg.innerHTML="✅ Bienvenue dans SWIFTT FOLDER, "+escapeHtml(surnom)+" ! Tu es le membre n° "+contacts.length+"."+(glink?'<br><br>💬 On t\'envoie dans le groupe WhatsApp...<br><a class="btn" style="display:block;text-decoration:none;text-align:center;margin-top:12px" href="'+glink+'" target="_blank" rel="noopener">REJOINDRE LE GROUPE WHATSAPP →</a>':" Va voir la page Membres !");
   $("surnom").value="";$("numero").value="";
   render();
+  if(glink) setTimeout(()=>{ window.location.href=glink; },2500);
 });
 
 /* Exports */
@@ -425,10 +426,6 @@ function download(name,content,type){
   a.href=URL.createObjectURL(new Blob([content],{type}));
   a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
-$("dlVcf").addEventListener("click",()=>{
-  if(!contacts.length){alert("Aucun contact à exporter pour le moment.");return;}
-  download("swiftt-folder-contacts.vcf",buildVcf(),"text/vcard");
-});
 $("dlVcfAdmin").addEventListener("click",()=>{
   if(!contacts.length){alert("Aucun contact à exporter.");return;}
   download("swiftt-folder-contacts.vcf",buildVcf(),"text/vcard");
