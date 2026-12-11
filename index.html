@@ -80,6 +80,12 @@ input:focus,select:focus{border-color:var(--cyan)}
 .member .info{flex:1;min-width:0}
 .member .name{font-weight:800}
 .member .meta{font-size:13px;color:var(--muted)}
+.member.vip{background:linear-gradient(90deg,rgba(255,196,0,.15),transparent);border-radius:14px;padding-left:10px;padding-right:10px}
+.member.vip .avatar{box-shadow:0 0 0 2px #ffc400}
+.vip-badge{display:inline-block;background:linear-gradient(90deg,#ffd700,#ffb300);color:#3a2a00;font-size:11px;font-weight:900;letter-spacing:1px;padding:2px 8px;border-radius:999px;margin-right:7px;vertical-align:2px}
+.vip-btn{flex-shrink:0;background:transparent;border:1.5px solid #ffc400;color:#ffd54d;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:800;cursor:pointer}
+.vip-btn.on{background:linear-gradient(90deg,#ffd700,#ffb300);color:#3a2a00}
+.vip-btn:disabled{opacity:.5}
 .empty{color:var(--muted);text-align:center;padding:24px 10px;font-size:14px}
 /* Steps */
 .step{display:flex;gap:14px;margin:16px 0}
@@ -116,6 +122,7 @@ footer b{color:#e9dcff}
     <h1><span class="swift">SWIFTT</span> FOLDER</h1>
     <p class="tagline">Un seul dossier, des contacts du monde entier.</p>
     <p class="by">Créé par <b>ANDY SWIFTT</b> · ANDY SWIFTT LLC</p>
+    <p class="by">Collaborateur : <b>❥︎𓃵𝚸𝚫𝚸𝚰ᥫ᭡𝚩𝚵𝚪𝐋𝚰𝚴✞</b></p>
   </header>
 
   <!-- ===== COMPTEUR 10K ===== -->
@@ -169,8 +176,8 @@ footer b{color:#e9dcff}
       <div class="stat"><b id="statReste">10 000</b><span>Places restantes</span></div>
     </div>
     <div class="card">
-      <h2>Derniers membres inscrits</h2>
-      <p class="sub">Les numéros sont partiellement masqués ici pour la vie privée. Le fichier complet est réservé au téléchargement des membres.</p>
+      <h2>Membres du répertoire</h2>
+      <p class="sub">Les membres VIP apparaissent en premier, avec le badge ⭐ VIP devant leur nom. Les numéros sont partiellement masqués ici pour la vie privée. Le fichier complet est réservé au téléchargement des membres.</p>
       <input id="search" type="text" placeholder="🔎 Rechercher un surnom ou un pays...">
       <div id="memberList"></div>
       <button class="btn ghost" id="dlVcf">⬇️ Télécharger tous les contacts (.vcf)</button>
@@ -203,6 +210,7 @@ footer b{color:#e9dcff}
       <details><summary>Mon numéro est déjà inscrit, que faire ?</summary><p>Chaque numéro ne peut être ajouté qu'une seule fois. Si tu vois le message « Ce numéro a été déjà ajouté », c'est que ton inscription existe déjà — pas besoin de recommencer.</p></details>
       <details><summary>Je ne suis pas en Haïti, je peux m'inscrire ?</summary><p>Oui. SWIFTT FOLDER est ouvert à tous les pays : sélectionne simplement ton pays dans la liste, l'indicatif téléphonique se remplit tout seul.</p></details>
       <details><summary>Mes informations sont-elles en sécurité ?</summary><p>Tu partages uniquement ton surnom, ton pays, ton sexe et ton numéro — c'est le principe d'un répertoire de contacts. Ne mets jamais d'informations sensibles dans ton surnom.</p></details>
+      <details><summary>Comment devenir VIP ?</summary><p>Les places VIP sont attribuées uniquement par l'admin du répertoire. Les membres VIP apparaissent en premier dans la liste des membres, avec le badge ⭐ VIP devant leur nom.</p></details>
       <details><summary>C'est gratuit ?</summary><p>Oui, l'inscription au SWIFTT FOLDER est gratuite.</p></details>
     </div>
   </section>
@@ -224,6 +232,11 @@ footer b{color:#e9dcff}
       <input id="groupLink" type="url" placeholder="https://chat.whatsapp.com/...">
       <button class="btn" id="saveGroup">💾 ENREGISTRER LE LIEN DU GROUPE</button>
       <div class="msg" id="groupMsg"></div>
+      <label>⭐ Places VIP (admin uniquement)</label>
+      <p class="small" style="margin:0 0 10px">Seul l'admin peut mettre un membre en VIP. Les VIP apparaissent en premier dans la liste des membres, avec le badge ⭐ VIP devant leur nom.</p>
+      <input id="vipSearch" type="text" placeholder="🔎 Rechercher un membre à mettre VIP...">
+      <div id="vipList"></div>
+      <div class="msg" id="vipMsg"></div>
       <label>Exporter le répertoire</label>
       <button class="btn ghost" id="dlCsv">⬇️ Exporter en CSV (Excel)</button>
       <button class="btn ghost" id="dlVcfAdmin">⬇️ Exporter en VCF (contacts téléphone)</button>
@@ -233,6 +246,7 @@ footer b{color:#e9dcff}
 
   <footer>
     <p><b>SWIFTT FOLDER</b> — by <b>ANDY SWIFTT</b></p>
+    <p>Collaborateur : <b>❥︎𓃵𝚸𝚫𝚸𝚰ᥫ᭡𝚩𝚵𝚪𝐋𝚰𝚴✞</b></p>
     <p>© ANDY SWIFTT LLC · Tous droits réservés</p>
   </footer>
 </div>
@@ -243,15 +257,16 @@ footer b{color:#e9dcff}
    - groupLink : tu peux aussi coller le lien du groupe ici directement,
      ou le saisir dans la page Admin (enregistré sur l'appareil du Boss).
    - MAX = 10 000 contacts, comme demandé.
-   - MODE DONNÉES : base partagée branchée (2026-11-01, nouveau projet) — le répertoire est
-     central et partagé par tous les visiteurs. La clé ANON est publique par conception : elle va
-     dans le code du site, jamais la clé service_role. */
+   - MODE DONNÉES : ancien projet Supabase supprimé par Boss le 2026-12-11.
+     Coller ici la Project URL + la clé ANON public du NOUVEAU projet dès qu'il est créé
+     (table contacts avec colonne vip). En attendant, le site tourne en mode démo local.
+     La clé ANON est publique par conception : elle va dans le code du site, jamais la clé secrète. */
 const CONFIG = {
   adminCode: "ANDYBAZELAIS#19",
   groupLink: "https://chat.whatsapp.com/Kplg4i0oipZD9uKPBzytSh",
   MAX: 10000,
-  SUPABASE_URL: "https://gkcasxfnkjxlvuopqkdd.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_KvPg9Xm5r0TdmaWOiKEniw_dJfNn14B"
+  SUPABASE_URL: "",
+  SUPABASE_ANON_KEY: ""
 };
 
 /* ===== Pays : [nom, code ISO, indicatif] — TOUS les pays ===== */
@@ -294,7 +309,7 @@ async function sbLoad(){
   if(!SB_MODE) return;
   const {data,error}=await sb.from("contacts").select("*").order("created_at",{ascending:true}).limit(10000);
   if(error){ console.warn("Supabase load error:",error.message); return; }
-  contacts=(data||[]).map(r=>({surnom:r.surnom,pays:r.pays,iso:r.iso,dial:r.dial,numero:r.numero,complet:r.complet,sexe:r.sexe,date:r.created_at}));
+  contacts=(data||[]).map(r=>({id:r.id,surnom:r.surnom,pays:r.pays,iso:r.iso,dial:r.dial,numero:r.numero,complet:r.complet,sexe:r.sexe,vip:!!r.vip,date:r.created_at}));
 }
 let sexe="Garçon";
 
@@ -340,10 +355,16 @@ function render(){
   $("submitBtn").disabled = n>=CONFIG.MAX;
   if(n>=CONFIG.MAX)$("submitBtn").textContent="🔒 DOSSIER COMPLET — 10 000 CONTACTS";
   const q=($("search").value||"").toLowerCase();
-  const list=[...contacts].reverse().filter(c=>!q||c.surnom.toLowerCase().includes(q)||c.pays.toLowerCase().includes(q));
+  const list=[...contacts].reverse().filter(c=>!q||c.surnom.toLowerCase().includes(q)||c.pays.toLowerCase().includes(q)).sort((a,b)=>(b.vip?1:0)-(a.vip?1:0));
   $("memberList").innerHTML = list.length===0
     ? '<div class="empty">Aucun membre pour le moment. Sois le premier à t\'inscrire ! 🚀</div>'
-    : list.slice(0,200).map(c=>'<div class="member"><div class="avatar">'+(c.surnom[0]||"?").toUpperCase()+'</div><div class="info"><div class="name">'+escapeHtml(c.surnom)+' '+(c.sexe==="Fille"?"🌸":"🍀")+'</div><div class="meta">'+flag(c.iso)+' '+escapeHtml(c.pays)+' · +'+c.dial+' '+mask(c.numero)+'</div></div></div>').join("");
+    : list.slice(0,200).map(c=>'<div class="member'+(c.vip?' vip':'')+'"><div class="avatar">'+(c.surnom[0]||"?").toUpperCase()+'</div><div class="info"><div class="name">'+(c.vip?'<span class="vip-badge">⭐ VIP</span>':'')+escapeHtml(c.surnom)+' '+(c.sexe==="Fille"?"🌸":"🍀")+'</div><div class="meta">'+flag(c.iso)+' '+escapeHtml(c.pays)+' · +'+c.dial+' '+mask(c.numero)+'</div></div></div>').join("");
+  /* Admin : liste VIP */
+  const vq=($("vipSearch").value||"").toLowerCase();
+  const vlist=[...contacts].reverse().filter(c=>!vq||c.surnom.toLowerCase().includes(vq)||c.pays.toLowerCase().includes(vq)).sort((a,b)=>(b.vip?1:0)-(a.vip?1:0));
+  $("vipList").innerHTML = vlist.length===0
+    ? '<div class="empty">Aucun membre pour le moment.</div>'
+    : vlist.slice(0,200).map(c=>'<div class="member'+(c.vip?' vip':'')+'"><div class="avatar">'+(c.surnom[0]||"?").toUpperCase()+'</div><div class="info"><div class="name">'+(c.vip?'<span class="vip-badge">⭐ VIP</span>':'')+escapeHtml(c.surnom)+'</div><div class="meta">'+flag(c.iso)+' '+escapeHtml(c.pays)+' · +'+c.dial+' '+mask(c.numero)+'</div></div><button class="vip-btn'+(c.vip?' on':'')+'" data-vip="'+escapeHtml(c.complet)+'">'+(c.vip?'Retirer VIP':'⭐ Mettre VIP')+'</button></div>').join("");
   /* Groupe */
   const link=(localStorage.getItem(GKEY)||CONFIG.groupLink||"").trim();
   const btn=$("groupBtn");
@@ -379,7 +400,7 @@ $("joinForm").addEventListener("submit",async e=>{
         else{msg.classList.add("err");msg.textContent="⚠️ Erreur de connexion au répertoire. Réessaie dans un instant.";}
         return;
       }
-      contacts.push({surnom,pays:paysNom,iso,dial,numero,complet,sexe,date:new Date().toISOString()});
+      contacts.push({surnom,pays:paysNom,iso,dial,numero,complet,sexe,vip:false,date:new Date().toISOString()});
     }catch(err){
       msg.classList.add("err");msg.textContent="⚠️ Erreur de connexion au répertoire. Réessaie dans un instant.";return;
     }finally{
@@ -388,7 +409,7 @@ $("joinForm").addEventListener("submit",async e=>{
   }else{
     if(contacts.length>=CONFIG.MAX){msg.classList.add("err");msg.textContent="🔒 Le dossier est complet : 10 000 contacts maximum atteints.";return;}
     if(contacts.some(c=>c.complet===complet)){msg.classList.add("err");msg.textContent="❌ Ce numéro a été déjà ajouté.";return;}
-    contacts.push({surnom,pays:paysNom,iso,dial,numero,complet,sexe,date:new Date().toISOString()});
+    contacts.push({surnom,pays:paysNom,iso,dial,numero,complet,sexe,vip:false,date:new Date().toISOString()});
     localStorage.setItem(KEY,JSON.stringify(contacts));
   }
   msg.classList.add("ok");msg.textContent="✅ Bienvenue dans SWIFTT FOLDER, "+surnom+" ! Tu es le membre n° "+contacts.length+". Va dans Membres pour télécharger les contacts, puis rejoins le Groupe.";
@@ -417,6 +438,26 @@ $("dlCsv").addEventListener("click",()=>{
   if(!contacts.length){alert("Aucun contact à exporter.");return;}
   const csv="Surnom;Pays;Indicatif;Numero;Complet;Sexe;Date\r\n"+contacts.map(c=>[c.surnom,c.pays,c.dial,c.numero,"+"+c.complet,c.sexe,c.date].join(";")).join("\r\n");
   download("swiftt-folder-contacts.csv",csv,"text/csv");
+});
+
+/* Admin : bascule VIP (admin uniquement, panneau protégé par le code) */
+$("vipSearch").addEventListener("input",render);
+$("vipList").addEventListener("click",async e=>{
+  const btn=e.target.closest("[data-vip]"); if(!btn) return;
+  const c=contacts.find(x=>x.complet===btn.dataset.vip); if(!c) return;
+  const m=$("vipMsg"); m.className="msg";
+  const nouveau=!c.vip;
+  if(SB_MODE){
+    btn.disabled=true;
+    const {error}=await sb.from("contacts").update({vip:nouveau}).eq("complet",c.complet);
+    btn.disabled=false;
+    if(error){m.classList.add("err");m.textContent="⚠️ Impossible de changer le VIP. Vérifie la base Supabase (colonne vip + règle update).";return;}
+  }
+  c.vip=nouveau;
+  if(!SB_MODE) localStorage.setItem(KEY,JSON.stringify(contacts));
+  m.classList.add("ok");
+  m.textContent=nouveau?("⭐ "+c.surnom+" est maintenant VIP — il apparaît en premier dans les membres."):("VIP retiré pour "+c.surnom+".");
+  render();
 });
 
 /* Admin */
