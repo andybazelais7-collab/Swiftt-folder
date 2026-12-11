@@ -257,16 +257,15 @@ footer b{color:#e9dcff}
    - groupLink : tu peux aussi coller le lien du groupe ici directement,
      ou le saisir dans la page Admin (enregistré sur l'appareil du Boss).
    - MAX = 10 000 contacts, comme demandé.
-   - MODE DONNÉES : ancien projet Supabase supprimé par Boss le 2026-12-11.
-     Coller ici la Project URL + la clé ANON public du NOUVEAU projet dès qu'il est créé
-     (table contacts avec colonne vip). En attendant, le site tourne en mode démo local.
-     La clé ANON est publique par conception : elle va dans le code du site, jamais la clé secrète. */
+   - MODE DONNÉES : base partagée branchée (2026-12-11, nouveau projet, table contacts + colonne vip)
+     — le répertoire est central et partagé par tous les visiteurs. La clé publishable est publique
+     par conception : elle va dans le code du site, jamais la clé secrète. */
 const CONFIG = {
   adminCode: "ANDYBAZELAIS#19",
   groupLink: "https://chat.whatsapp.com/Kplg4i0oipZD9uKPBzytSh",
   MAX: 10000,
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: ""
+  SUPABASE_URL: "https://nkdlqsgwfoguppcjaexa.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_7xVuohu9xRWXhJ-ZIAvklg_vIMBJqqg"
 };
 
 /* ===== Pays : [nom, code ISO, indicatif] — TOUS les pays ===== */
