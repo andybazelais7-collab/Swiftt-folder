@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://swiftt-folder.vercel.app/sitemap.xml
+Sitemap: https://folder.andyswiftt.online/sitemap.xml
